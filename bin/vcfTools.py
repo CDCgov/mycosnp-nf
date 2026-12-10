@@ -4,7 +4,15 @@ from __future__ import division
 
 import re, sys
 
-from scipy.stats import binomtest as binom_test
+# binom_test was replaced by binomtest in scipy 1.7 and removed in 1.12;
+# binomtest returns a result object, so wrap it to keep returning the p-value
+try:
+	from scipy.stats import binomtest
+
+	def binom_test(k, n):
+		return binomtest(k, n).pvalue
+except ImportError:
+	from scipy.stats import binom_test
 
 class VcfRecord:
 	"""
