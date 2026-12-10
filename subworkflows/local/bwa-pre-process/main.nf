@@ -129,7 +129,12 @@ workflow BWA_PREPROCESS {
         PICARD_CLEANSAM.out.bam
     )
 
-    ch_versions = ch_versions.mix(PICARD_FIXMATEINFORMATION.out.versions)
+    // PICARD_FIXMATEINFORMATION emits a [process, tool, version] tuple instead of versions.yml;
+    // convert it to the same YAML text so softwareVersionsToYAML can process it
+    ch_versions = ch_versions.mix(
+        PICARD_FIXMATEINFORMATION.out.versions_picard
+            .map { process, tool, version -> "\"${process}\":\n    ${tool}: ${version}".toString() }
+    )
 
     // Reference fasta / fai so each BAM gets paired with singleton reference files
     ch_ref_fasta = pairWithReference(PICARD_FIXMATEINFORMATION.out.bam, ref_fasta)
@@ -218,7 +223,6 @@ workflow BWA_PREPROCESS {
         BWA_MEM.out.versions,
         PICARD_MARKDUPLICATES.out.versions,
         PICARD_CLEANSAM.out.versions,
-        PICARD_FIXMATEINFORMATION.out.versions,
         PICARD_ADDORREPLACEREADGROUPS.out.versions,
         FASTQC_POST.out.versions,
         SAMTOOLS_STATS.out.versions,

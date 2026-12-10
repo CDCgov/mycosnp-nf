@@ -112,7 +112,7 @@
                     },
                     "picard/fixmateinformation": {
                         "branch": "master",
-                        "git_sha": "df124e87c74d8b40285199f8cc20151f5aa57255",
+                        "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
                         "installed_by": ["modules"]
                     },
                     "picard/markduplicates": {
