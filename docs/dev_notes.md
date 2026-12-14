@@ -175,3 +175,45 @@ When releasing a new version of a nf-core pipeline, version numbers have to be u
 ```
 nf-core pipelines bump-version 1.6.0
 ```
+
+## Updating the SnpEff database
+
+The pipeline ships its own SnpEff database for _C. auris_ B11205 (`candida_auris_gca_016772135.1`, the
+default `--species`) in `assets/snpeffdb`, the default `--snpeffcache`:
+
+```
+assets/snpeffdb/
+├── snpEff.config                          # genome entry: candida_auris_gca_016772135.1.genome
+└── candida_auris_gca_016772135.1/
+    ├── genes.gff                          # build input: annotation (GFF3)
+    ├── sequences.fa                       # build input: genome sequence
+    ├── cds.fa                             # build input: used to check the CDS of the built database
+    ├── protein.fa                         # build input: used to check the proteins of the built database
+    ├── snpEffectPredictor.bin             # built database (always read when annotating)
+    ├── sequence.bin                       # built: sequences of the smaller chromosomes (SnpEff 5.x)
+    └── sequence.<chromosome>.bin          # built: sequence of each large chromosome (SnpEff 5.x)
+```
+
+To check the version of the database, run the following command:
+
+```bash
+zcat assets/snpeffdb/candida_auris_gca_016772135.1/snpEffectPredictor.bin | head -1
+# e.g. "SnpEff	5.1"
+```
+
+### Rebuilding
+
+```bash
+singularity exec -B $PWD https://depot.galaxyproject.org/singularity/snpeff:5.1--hdfd78af_2 snpEff build -Xmx8g -gff3 -noLog -v -config $PWD/assets/snpeffdb/snpEff.config -dataDir $PWD/assets/snpeffdb candida_auris_gca_016772135.1 2>&1 | tee snpeff_build.log
+```
+
+- `-gff3` builds from `genes.gff` and `sequences.fa`. SnpEff then checks the result against `cds.fa` and
+  `protein.fa`.
+- `-dataDir` must be an absolute path: `snpEff.config` sets `data.dir = ./data`, but the genome folder is not
+  under `data/`.
+- `-noLog` stops SnpEff from contacting its logging server.
+- SnpEff overwrites `snpEffectPredictor.bin` and writes the `sequence*.bin` files in
+  `assets/snpeffdb/candida_auris_gca_016772135.1/`. The build takes a few seconds.
+- To use another SnpEff version, change the image tag (images: https://depot.galaxyproject.org/singularity/,
+  search `snpeff`). The Singularity image URL in `modules/nf-core/snpeff/snpeff/main.nf` is the one the pipeline
+  uses by default.

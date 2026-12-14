@@ -236,6 +236,7 @@ Profiles defined in `nextflow.config` tailor execution environment:
 | `debug`                                                               | Enables hash dump, disables cleanup, turns on process name validation.      |
 | `docker` / `singularity` / `conda` / `mamba` / `podman` / `apptainer` | Container / package manager activation.                                     |
 | `wave`                                                                | Enables Wave frozen strategy for environments.                              |
+| `oamd_containers`                                                     | Uses the internal AMD-P container images from `conf/containers.config`.     |
 | `gitpod`                                                              | Local resource limits for Gitpod workspace.                                 |
 | `gpu`                                                                 | GPU runtime flags.                                                          |
 
@@ -450,6 +451,11 @@ If `-profile` is not specified, the pipeline will run locally and expect all sof
 - `test`
   - A profile with a complete configuration for automated testing
   - Includes links to test data so needs no other parameters
+- `oamd_containers`
+  - Replaces the public containers with the internal AMD-P images listed in `conf/containers.config`
+  - Only for AMD-P deployments: the images are in the AMD-P Elastic Container Registry, and the registry must be set by the deployment. Without it, Nextflow looks for the images on `quay.io` and the run fails.
+  - Combine it with a container profile, e.g. `-profile oamd_containers,singularity`
+  - Without this profile, each module uses its own public container
 
 ### `-resume`
 

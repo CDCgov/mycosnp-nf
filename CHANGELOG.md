@@ -3,6 +3,37 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### `Changed`
+
+- **AMD-P container images are now opt-in**
+  - `conf/containers.config` is no longer loaded on every run. It is loaded by the new `oamd_containers` profile (e.g. `-profile oamd_containers,singularity`).
+  - By default, each module now uses its own public container (Galaxy depot / Seqera / StaPH-B / GHCR). Before this change, the internal `oamd-bio-*` images were always used, and they could not be pulled outside AMD-P (Nextflow resolved them against `quay.io`, which returns `404 Not Found`).
+  - **AMD-P deployments must add `-profile oamd_containers`** (and set the registry for the internal images), otherwise they switch to the public images.
+  - Public images do not always match the internal versions (e.g. Picard 3.5.0 instead of 3.4.0, SnpEff 5.1 instead of 5.2f).
+
+- **Picard temporary files**
+  - `PICARD_MARKDUPLICATES` and `PICARD_FIXMATEINFORMATION` now write temporary files to a `picard_tmp` folder inside the task work directory (`--TMP_DIR picard_tmp`), instead of the compute node's `/tmp`.
+  - Picard creates the folder if needed and deletes its temporary files when it finishes. The empty `picard_tmp` folder stays in the work directory, and it is not published.
+
+- **Picard FixMateInformation module**
+  - Updated `picard/fixmateinformation` to the latest nf-core version (`7b3452a`): Picard 3.5.0 container, and the module now passes `ext.args` to Picard.
+  - Validation stringency is now set through `ext.args` (`--VALIDATION_STRINGENCY LENIENT`); `ext.stringency` is no longer used.
+  - The module now reports its version as a `[process, tool, version]` tuple (`versions_picard`, `topic: versions`) instead of `versions.yml`. `BWA_PREPROCESS` converts it so it still appears in `pipeline_info/mycosnp_software_versions.yml`.
+
+### `Fixed`
+
+- `bin/vcfTools.py` (used by `FILTER_GATK_GENOTYPES` and `VCF_TO_FASTA`) works with any SciPy version again. The import of `binomtest` (SciPy >= 1.7) failed in the public `scipy:1.1.0` container with `ImportError: cannot import name 'binomtest'`. The script now uses `binomtest` when available and falls back to `binom_test`.
+- `get_AD_binomial_p()` in `bin/vcfTools.py` returned a SciPy result object instead of a p-value when using `binomtest`. This only affected runs using `--het_binomial_p`.
+
+### `Notes`
+
+- Topic channels (used by the updated `PICARD_FIXMATEINFORMATION` module) are only stable from Nextflow 25.04. The minimum Nextflow version (`>=24.10.4`) has not been changed.
+- Known issue: `--snpeff true` fails with the public SnpEff 5.1 container, because the bundled database in `assets/snpeffdb` was built with SnpEff 4.3. See `docs/v1.6.4_dev_ticket_review.md`.
+
+---
+
 ## v1.6.4-oamd.1.0.0 - [2026-01-27]
 
 This release represents the AMD-P (Advanced Molecular Detection Platform) enhancement of the CDCgov/mycosnp-nf pipeline with public health-specific enhancements and workflow improvements.
